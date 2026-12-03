@@ -3,7 +3,7 @@
   "manifestVersion": 1,
   "id": "local.claude-usage-meter-statusline",
   "name": "Usage Meter for Claude (statusLine)",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Shows your Claude 5-hour and weekly usage limits and the context of your latest conversation on a customizable deck tile. Works with just the Claude desktop app.",
   "icon": "Assets/icon.svg",
   "entrypoints": {

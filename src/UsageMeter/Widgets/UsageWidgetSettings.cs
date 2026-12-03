@@ -48,7 +48,7 @@ public sealed record UsageWidgetSettings(
 	public const string LayoutKey = "layout";
 	public const string AutoRefreshKey = "autoRefreshMinutes";
 	public const string ContextWindowKey = "contextWindow";
-	public const double DefaultAutoRefreshMinutes = 5;
+	public const double DefaultAutoRefreshMinutes = 0;
 	public static readonly double[] AutoRefreshChoices = [0, 0.5, 2, 5, 10, 15, 30];
 	public const string ContextWindowAuto = "auto";
 

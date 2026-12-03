@@ -31,4 +31,26 @@ public sealed class StatusLineLimitsTests
 	{
 		Assert.That(StatusLineLimitsParser.Parse(Bytes(json)), Is.Null);
 	}
+
+	[Test]
+	public void FromRateLimitStream_ConvertsTheEventToTheFileFormat()
+	{
+		var stream = """
+			{"type":"system"}
+			{"type":"rate_limit_event","rate_limit_info":{"unifiedWindows":{"five_hour":{"utilization":0.32,"resetsAt":1796334600},"seven_day":{"utilization":0.34,"resetsAt":1796839200}}}}
+			""";
+
+		var json = StatusLineLimitsParser.FromRateLimitStream(stream, DateTimeOffset.FromUnixTimeSeconds(1796323829));
+		var snapshot = StatusLineLimitsParser.Parse(Bytes(json!));
+
+		Assert.That(snapshot!.FiveHour!.Percent, Is.EqualTo(32));
+		Assert.That(snapshot.SevenDay!.Percent, Is.EqualTo(34));
+		Assert.That(snapshot.SevenDay.ResetsAt, Is.EqualTo(DateTimeOffset.FromUnixTimeSeconds(1796839200)));
+	}
+
+	[Test]
+	public void FromRateLimitStream_ReturnsNullWithoutTheEvent()
+	{
+		Assert.That(StatusLineLimitsParser.FromRateLimitStream("{\"type\":\"result\"}", DateTimeOffset.UtcNow), Is.Null);
+	}
 }

@@ -12,7 +12,7 @@ public enum RefreshOutcome
 }
 
 /// <summary>
-/// Asks the user's own Claude Code to fetch fresh usage by running its <c>/usage</c> command headless. Claude
+/// Asks the user's own Claude Code to fetch fresh usage by making one minimal headless call (its stream carries the limit windows). Claude
 /// Code then updates its usage cache, which <see cref="UsageMonitor"/> reads. The plugin starts the unmodified
 /// Claude Code binary and reads nothing it returns; no tokens are used (verified: total_cost_usd 0, 0 tokens).
 /// </summary>
@@ -109,7 +109,8 @@ public sealed class UsageRefresher : IDisposable
 			RedirectStandardInput = true,
 			WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
 		};
-		foreach (var argument in new[] { "-p", "/usage", "--no-session-persistence", "--output-format", "json" })
+		// A one-character prompt on the smallest model: the reply carries a rate_limit_event with both limit windows.
+		foreach (var argument in new[] { "-p", ".", "--model", "haiku", "--no-session-persistence", "--output-format", "stream-json", "--verbose" })
 		{
 			start.ArgumentList.Add(argument);
 		}
@@ -129,17 +130,21 @@ public sealed class UsageRefresher : IDisposable
 		{
 			await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
 			await Task.WhenAll(drainOutput, drainError).ConfigureAwait(false);
+			if (process.ExitCode == 0)
+			{
+				StatusLineLimitsParser.SaveFromStream(await drainOutput.ConfigureAwait(false));
+			}
 		}
 		catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
 		{
-			_logger.Warning("Claude Code did not finish /usage within {Seconds} s", Timeout.TotalSeconds);
+			_logger.Warning("Claude Code did not finish the usage call within {Seconds} s", Timeout.TotalSeconds);
 			process.Kill(entireProcessTree: true);
 			return -1;
 		}
 
 		if (process.ExitCode != 0)
 		{
-			_logger.Warning("Claude Code /usage exited with code {ExitCode}", process.ExitCode);
+			_logger.Warning("Claude Code usage call exited with code {ExitCode}", process.ExitCode);
 		}
 
 		return process.ExitCode;
