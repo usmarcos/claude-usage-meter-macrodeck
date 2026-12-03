@@ -72,7 +72,7 @@ public sealed class LocalizationTests
 	[Test]
 	public void The_catalog_is_scoped_to_the_plugin_id()
 	{
-		Assert.That(Strings.LocalizationCatalog.Scope, Is.EqualTo("plugin:com.sagiv1011.claude-usage-meter"));
+		Assert.That(Strings.LocalizationCatalog.Scope, Is.EqualTo("plugin:local.claude-usage-meter-statusline"));
 	}
 
 	[Test]
@@ -100,7 +100,7 @@ internal static class TestIntegration
 		var refresher = new UsageRefresher(monitor, () => null, Serilog.Core.Logger.None);
 		return new PluginIntegration(
 			Serilog.Core.Logger.None,
-			new MacroDeck.Plugin.Hosting.PluginMetadata { Id = "com.sagiv1011.claude-usage-meter", Name = "Test", Version = "0.0.0" },
+			new MacroDeck.Plugin.Hosting.PluginMetadata { Id = "local.claude-usage-meter-statusline", Name = "Test", Version = "0.0.0" },
 			display,
 			refresher,
 			new AutoRefreshScheduler(monitor, refresher, TimeProvider.System, Serilog.Core.Logger.None));

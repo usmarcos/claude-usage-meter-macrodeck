@@ -1,8 +1,8 @@
 ﻿{
   "$schema": "https://schemas.macro-deck.app/plugin-manifest-v1.schema.json",
   "manifestVersion": 1,
-  "id": "com.sagiv1011.claude-usage-meter",
-  "name": "Usage Meter for Claude",
+  "id": "local.claude-usage-meter-statusline",
+  "name": "Usage Meter for Claude (statusLine)",
   "version": "1.0.0",
   "description": "Shows your Claude 5-hour and weekly usage limits and the context of your latest conversation on a customizable deck tile. Works with just the Claude desktop app.",
   "icon": "Assets/icon.svg",

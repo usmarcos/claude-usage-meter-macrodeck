@@ -21,13 +21,13 @@ public sealed class WidgetTests
 	[Test]
 	public void New_tiles_start_with_refresh_as_a_visible_short_press_action()
 	{
-		var data = Json(UsageWidgetSettings.BuildDefaultData("com.sagiv1011.claude-usage-meter"));
+		var data = Json(UsageWidgetSettings.BuildDefaultData("local.claude-usage-meter-statusline"));
 
 		var flow = data.GetProperty("flows")[0];
 		var block = flow.GetProperty("children")[0];
 
 		Assert.That(flow.GetProperty("triggerType").GetString(), Is.EqualTo("onShortPress"));
-		Assert.That(block.GetProperty("blockType").GetString(), Is.EqualTo("com.sagiv1011.claude-usage-meter.refresh-usage"));
+		Assert.That(block.GetProperty("blockType").GetString(), Is.EqualTo("local.claude-usage-meter-statusline.refresh-usage"));
 		Assert.That(block.GetProperty("actionId").GetString(), Is.EqualTo(RefreshUsageAction.ActionId));
 	}
 
@@ -73,7 +73,7 @@ public sealed class WidgetTests
 	[Test]
 	public void The_configuration_tree_builds()
 	{
-		var root = UsageWidgetConfigView.Build(Json(UsageWidgetSettings.BuildDefaultData("com.sagiv1011.claude-usage-meter")));
+		var root = UsageWidgetConfigView.Build(Json(UsageWidgetSettings.BuildDefaultData("local.claude-usage-meter-statusline")));
 
 		Assert.DoesNotThrow(() => BuildTree(new UiSurface { Kind = UiSurfaceKinds.Config, SessionMode = UiSessionModes.Exclusive }, root));
 	}

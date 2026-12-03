@@ -13,7 +13,8 @@ public static class UsageServices
 			provider.GetRequiredService<IUsageFileReader>(),
 			provider.GetRequiredService<TimeProvider>(),
 			provider.GetRequiredService<Serilog.ILogger>(),
-			provider.GetRequiredService<TranscriptReader>()));
+			provider.GetRequiredService<TranscriptReader>(),
+			new SharedFileReader(StatusLineLimitsParser.FilePath())));
 		services.AddHostedService(provider => provider.GetRequiredService<UsageMonitor>());
 		services.AddSingleton<UsageDisplayState>();
 		services.AddSingleton<UsageRefresher>(provider => new UsageRefresher(

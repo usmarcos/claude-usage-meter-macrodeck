@@ -24,6 +24,7 @@ public enum UsageSource
 {
 	ClaudeCodeCache,
 	Transcript,
+	StatusLine,
 }
 
 /// <summary>A reading of the Claude usage limits at one moment.</summary>

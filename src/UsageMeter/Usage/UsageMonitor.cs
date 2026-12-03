@@ -17,17 +17,26 @@ public sealed class UsageMonitor : BackgroundService
 
 	private readonly IUsageFileReader _cacheReader;
 	private readonly TranscriptReader? _transcripts;
+	private readonly IUsageFileReader? _statusLineReader;
 	private readonly TimeProvider _time;
 	private readonly ILogger _logger;
 	private UsageSnapshot? _cache;
+	private UsageSnapshot? _statusLine;
 	private UsageSnapshot? _transcript;
 	private DateTimeOffset? _cacheWriteTime;
+	private DateTimeOffset? _statusLineWriteTime;
 	private bool _missingLogged;
 
-	public UsageMonitor(IUsageFileReader cacheReader, TimeProvider time, ILogger logger, TranscriptReader? transcripts = null)
+	public UsageMonitor(
+		IUsageFileReader cacheReader,
+		TimeProvider time,
+		ILogger logger,
+		TranscriptReader? transcripts = null,
+		IUsageFileReader? statusLineReader = null)
 	{
 		_cacheReader = cacheReader;
 		_transcripts = transcripts;
+		_statusLineReader = statusLineReader;
 		_time = time;
 		_logger = logger.ForContext<UsageMonitor>();
 	}
@@ -55,6 +64,7 @@ public sealed class UsageMonitor : BackgroundService
 	public async Task PollAsync(CancellationToken cancellationToken)
 	{
 		var changed = await PollCacheAsync(cancellationToken).ConfigureAwait(false);
+		changed |= await PollStatusLineAsync(cancellationToken).ConfigureAwait(false);
 		if (_transcripts is not null)
 		{
 			var (transcript, transcriptChanged) = await _transcripts.ReadAsync(cancellationToken).ConfigureAwait(false);
@@ -64,7 +74,11 @@ public sealed class UsageMonitor : BackgroundService
 
 		if (changed)
 		{
-			Current = Merge(_cache, _transcript);
+			// The newer of the two limit sources wins: the statusLine file or Claude Code's own usage cache.
+			var limits = _statusLine is not null && (_cache is null || _statusLine.FetchedAt >= _cache.FetchedAt)
+				? _statusLine
+				: _cache;
+			Current = Merge(limits, _transcript);
 		}
 
 		Polled?.Invoke(this, EventArgs.Empty);
@@ -79,6 +93,30 @@ public sealed class UsageMonitor : BackgroundService
 		}
 
 		return cache with { Session = transcript?.Session };
+	}
+
+	private async Task<bool> PollStatusLineAsync(CancellationToken cancellationToken)
+	{
+		if (_statusLineReader is null)
+		{
+			return false;
+		}
+
+		var file = await _statusLineReader.ReadIfChangedAsync(_statusLineWriteTime, cancellationToken).ConfigureAwait(false);
+		if (file.Status != UsageFileStatus.Changed)
+		{
+			return false;
+		}
+
+		var snapshot = StatusLineLimitsParser.Parse(file.Content);
+		if (snapshot is null)
+		{
+			return false;
+		}
+
+		_statusLineWriteTime = file.LastWriteTime;
+		_statusLine = snapshot;
+		return true;
 	}
 
 	private async Task<bool> PollCacheAsync(CancellationToken cancellationToken)
